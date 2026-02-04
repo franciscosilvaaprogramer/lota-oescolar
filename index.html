@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Lotação Escolar</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .toast-notification {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 400px;
+      z-index: 50;
+      animation: slideDown 0.3s ease-out;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full overflow-auto bg-gradient-to-br from-blue-50 to-indigo-100"><!-- Login Screen -->
+  <div id="login-screen" class="w-full h-full flex items-center justify-center px-4">
+   <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md">
+    <div class="text-center mb-8">
+     <h1 class="text-4xl font-bold text-indigo-700 mb-2">🔐 Acesso</h1>
+     <p class="text-gray-600 font-medium">Sistema de Lotação Escolar</p>
+     <p class="text-sm text-gray-500 mt-2">Secretaria Municipal de Cocal dos Alves</p>
+    </div>
+    <form id="login-form" class="space-y-5">
+     <div><label for="login-usuario" class="block text-sm font-medium text-gray-700 mb-2">Usuário</label> <select id="login-usuario" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-gray-800"> <option value="">Selecione um usuário</option> <option value="0">🔐 Francisco Silva</option> <option value="1">💼 Gillâne (Secretária)</option> <option value="2">💻 Técnico</option> </select>
+     </div>
+     <div><label for="login-senha" class="block text-sm font-medium text-gray-700 mb-2">Senha</label>
+      <div class="relative"><input type="password" id="login-senha" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-12" placeholder="Digite a senha"> <button type="button" onclick="toggleSenhaVisibility()" class="absolute right-4 top-3 text-gray-600 hover:text-gray-800 text-xl"> <span id="icon-olho">👁️</span> </button>
+      </div>
+     </div><button type="submit" class="w-full px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-semibold mt-6"> 🔓 Entrar </button>
+    </form>
+    <div class="mt-8 pt-6 border-t border-gray-200 text-center text-xs text-gray-600">
+     <p class="mb-1">Secretaria Municipal de Cocal dos Alves</p>
+     <p class="text-indigo-600 italic mb-2">Ensinando com amor, transformando com dedicação</p>
+     <p>Desenvolvido por <span class="font-semibold">@FranciscoSilva</span></p>
+    </div>
+   </div>
+  </div><!-- Main App -->
+  <div id="app" class="w-full h-full hidden flex flex-col bg-gray-50"><!-- Header -->
+   <header class="bg-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-6">
+     <div class="flex justify-between items-center flex-wrap gap-4">
+      <div>
+       <h1 id="app-title" class="text-3xl font-bold text-indigo-700">Sistema de Lotação Escolar</h1>
+       <p id="network-name" class="text-gray-600 mt-1">Secretaria Municipal de Educação</p>
+      </div>
+      <div class="text-right">
+       <p class="text-sm text-gray-600">Usuário conectado:</p>
+       <p id="usuario-logado" class="text-lg font-bold text-indigo-700 mb-3"></p><button onclick="fazerLogout()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"> 🚪 Sair </button>
+      </div>
+     </div>
+    </div>
+   </header><!-- Navigation -->
+   <nav class="bg-white border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 md:px-6">
+     <div class="flex gap-2 overflow-x-auto py-4"><button onclick="showSection('escolas')" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium whitespace-nowrap"> 🏫 Escolas </button> <button onclick="showSection('servidores')" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium whitespace-nowrap"> 👥 Servidores </button> <button onclick="showSection('relatorio')" class="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors font-medium whitespace-nowrap"> 📊 Relatório </button>
+     </div>
+    </div>
+   </nav><!-- Content -->
+   <main class="flex-1 overflow-auto">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-8"><!-- Escolas Section -->
+     <section id="section-escolas" class="bg-white rounded-lg shadow-md p-6 mb-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">🏫 Gestão de Escolas</h2>
+      <form id="form-escola" class="mb-8 p-6 bg-gray-50 rounded-lg border border-gray-200">
+       <h3 class="text-lg font-semibold text-gray-700 mb-4">Adicionar Nova Escola</h3>
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div><label for="escola-nome" class="block text-sm font-medium text-gray-700 mb-2">Nome da Escola *</label> <input type="text" id="escola-nome" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div><label for="escola-turno" class="block text-sm font-medium text-gray-700 mb-2">Turnos *</label> <select id="escola-turno" multiple class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 h-24 bg-white"> <option value="Matutino">Matutino</option> <option value="Vespertino">Vespertino</option> <option value="Noturno">Noturno</option> <option value="Integral">Integral</option> </select>
+         <p class="text-xs text-gray-500 mt-1">Ctrl/Cmd + clique para múltiplos</p>
+        </div>
+       </div>
+       <div class="mb-6"><label class="block text-sm font-medium text-gray-700 mb-3">Séries Ofertadas *</label>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3"><label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="Creche" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">Creche</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="Pré-escola" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">Pré-escola</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="1º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">1º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="2º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">2º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="3º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">3º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="4º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">4º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="5º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">5º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="6º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">6º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="7º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">7º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="8º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">8º Ano</span> </label> <label class="flex items-center space-x-2 cursor-pointer"> <input type="checkbox" value="9º Ano" class="serie-checkbox rounded"> <span class="text-sm text-gray-700">9º Ano</span> </label>
+        </div>
+       </div><button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium"> ➕ Adicionar Escola </button>
+      </form>
+      <div id="lista-escolas" class="space-y-3"></div>
+     </section><!-- Servidores Section -->
+     <section id="section-servidores" class="bg-white rounded-lg shadow-md p-6 mb-8 hidden">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">👥 Gestão de Servidores</h2>
+      <form id="form-servidor" class="mb-8 p-6 bg-gray-50 rounded-lg border border-gray-200">
+       <h3 class="text-lg font-semibold text-gray-700 mb-4">Adicionar Novo Servidor</h3>
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div><label for="servidor-nome" class="block text-sm font-medium text-gray-700 mb-2">Nome *</label> <input type="text" id="servidor-nome" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+        </div>
+        <div><label for="servidor-cpf" class="block text-sm font-medium text-gray-700 mb-2">CPF *</label> <input type="text" id="servidor-cpf" placeholder="123.456.789-00" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+        </div>
+        <div><label for="servidor-telefone" class="block text-sm font-medium text-gray-700 mb-2">Telefone *</label> <input type="tel" id="servidor-telefone" placeholder="(87) 99999-9999" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+        </div>
+        <div><label for="servidor-tipo" class="block text-sm font-medium text-gray-700 mb-2">Categoria *</label> <select id="servidor-tipo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> <option value="Professor">Professor</option> <option value="Coordenador">Coordenador</option> <option value="Zelador">Zelador</option> <option value="Gestor">Gestor</option> <option value="Auxiliar">Auxiliar</option> <option value="Motorista">Motorista</option> <option value="Monitor">Monitor</option> </select>
+        </div>
+        <div><label for="servidor-carga-horaria" class="block text-sm font-medium text-gray-700 mb-2">Carga Horária *</label> <select id="servidor-carga-horaria" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> <option value="20h">20 horas</option> <option value="30h">30 horas</option> <option value="40h">40 horas</option> <option value="25h">25 horas</option> </select>
+        </div>
+        <div><label for="servidor-matricula" class="block text-sm font-medium text-gray-700 mb-2">Matrícula</label> <input type="text" id="servidor-matricula" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+        </div>
+        <div><label for="servidor-escola" class="block text-sm font-medium text-gray-700 mb-2">Escola *</label> <select id="servidor-escola" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> </select>
+        </div>
+        <div><label for="servidor-cor" class="block text-sm font-medium text-gray-700 mb-2">Cor/Raça *</label> <select id="servidor-cor" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> <option value="Branca">Branca</option> <option value="Preta">Preta</option> <option value="Parda">Parda</option> <option value="Amarela">Amarela</option> <option value="Indígena">Indígena</option> <option value="Não declarada">Não declarada</option> </select>
+        </div>
+       </div><button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"> ➕ Adicionar Servidor </button>
+      </form>
+      <div id="lista-servidores" class="space-y-3"></div>
+     </section><!-- Relatório Section -->
+     <section id="section-relatorio" class="bg-white rounded-lg shadow-md p-6 mb-8 hidden">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">📊 Relatório de Servidores</h2>
+      <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div><label for="relatorio-filtro-escola" class="block text-sm font-medium text-gray-700 mb-2">Filtrar por Escola</label> <select id="relatorio-filtro-escola" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"> <option value="">📋 Todos os Servidores</option> </select>
+        </div>
+       </div>
+       <div class="flex flex-wrap gap-3"><button onclick="downloadServidoresPDF()" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"> 📄 Baixar PDF </button>
+       </div>
+      </div>
+      <div id="relatorio-content" class="space-y-3"></div>
+     </section>
+    </div>
+   </main><!-- Footer -->
+   <footer class="bg-white border-t border-gray-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-6 text-center">
+     <p class="text-gray-700 font-medium mb-1">Secretaria Municipal de Cocal dos Alves</p>
+     <p class="text-indigo-600 italic text-sm mb-2">Ensinando com amor, transformando com dedicação</p>
+     <p class="text-xs text-gray-500">Desenvolvido por <span class="font-semibold">@FranciscoSilva</span></p>
+    </div>
+   </footer><!-- Loading -->
+   <div id="loading" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+     <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div><span class="text-gray-700 font-medium">Processando...</span>
+    </div>
+   </div><!-- Modal Editar Servidor -->
+   <div id="modal-editar-servidor" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+    <div class="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-screen overflow-y-auto">
+     <div class="sticky top-0 bg-white border-b border-gray-200 p-6 flex justify-between items-center">
+      <h2 class="text-2xl font-bold text-gray-800">✏️ Editar Servidor</h2><button onclick="fecharModalEditar()" class="text-gray-600 hover:text-gray-800 text-2xl">✕</button>
+     </div>
+     <form id="form-editar-servidor" class="p-6 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+       <div><label for="editar-servidor-nome" class="block text-sm font-medium text-gray-700 mb-2">Nome *</label> <input type="text" id="editar-servidor-nome" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+       </div>
+       <div><label for="editar-servidor-cpf" class="block text-sm font-medium text-gray-700 mb-2">CPF *</label> <input type="text" id="editar-servidor-cpf" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+       </div>
+       <div><label for="editar-servidor-telefone" class="block text-sm font-medium text-gray-700 mb-2">Telefone *</label> <input type="tel" id="editar-servidor-telefone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+       </div>
+       <div><label for="editar-servidor-tipo" class="block text-sm font-medium text-gray-700 mb-2">Categoria *</label> <select id="editar-servidor-tipo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> <option value="Professor">Professor</option> <option value="Coordenador">Coordenador</option> <option value="Zelador">Zelador</option> <option value="Gestor">Gestor</option> <option value="Auxiliar">Auxiliar</option> <option value="Motorista">Motorista</option> <option value="Monitor">Monitor</option> </select>
+       </div>
+       <div><label for="editar-servidor-carga-horaria" class="block text-sm font-medium text-gray-700 mb-2">Carga Horária *</label> <select id="editar-servidor-carga-horaria" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> <option value="20h">20 horas</option> <option value="30h">30 horas</option> <option value="40h">40 horas</option> <option value="25h">25 horas</option> </select>
+       </div>
+       <div><label for="editar-servidor-matricula" class="block text-sm font-medium text-gray-700 mb-2">Matrícula</label> <input type="text" id="editar-servidor-matricula" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+       </div>
+       <div><label for="editar-servidor-escola" class="block text-sm font-medium text-gray-700 mb-2">Escola *</label> <select id="editar-servidor-escola" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> </select>
+       </div>
+       <div><label for="editar-servidor-cor" class="block text-sm font-medium text-gray-700 mb-2">Cor/Raça *</label> <select id="editar-servidor-cor" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"> <option value="">Selecione...</option> <option value="Branca">Branca</option> <option value="Preta">Preta</option> <option value="Parda">Parda</option> <option value="Amarela">Amarela</option> <option value="Indígena">Indígena</option> <option value="Não declarada">Não declarada</option> </select>
+       </div>
+      </div>
+      <div class="flex gap-3 pt-4 border-t border-gray-200"><button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"> ✓ Salvar Alterações </button> <button type="button" onclick="fecharModalEditar()" class="px-6 py-2 bg-gray-400 text-white rounded-lg hover:bg-gray-500 transition-colors font-medium"> ✕ Cancelar </button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div>
+  <script>
+    let allData = [];
+    let currentSection = 'escolas';
+    let isAuthenticated = false;
+    let usuarioLogado = '';
+    let usuarioPermissoes = '';
+    let servidorEmEdicao = null;
+
+    const usuarios = [
+      { nome: 'Francisco Silva', senha: 'das496431', cargo: 'Administrador', permissoes: 'completo' },
+      { nome: 'Gillâne', senha: 'semed123', cargo: 'Secretária', permissoes: 'leitura' },
+      { nome: 'Técnico', senha: 'semed123', cargo: 'Técnico', permissoes: 'leitura' }
+    ];
+
+    // Toast Notification
+    function showNotification(message, type = 'info') {
+      const toast = document.createElement('div');
+      const bgColor = type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : 'bg-blue-500';
+      toast.className = `toast-notification p-4 rounded-lg shadow-lg text-white font-medium ${bgColor}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Toggle senha
+    function toggleSenhaVisibility() {
+      const input = document.getElementById('login-senha');
+      const icon = document.getElementById('icon-olho');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        icon.textContent = '👁️';
+      }
+    }
+
+    // Login
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const usuarioIndex = document.getElementById('login-usuario').value;
+      const senha = document.getElementById('login-senha').value;
+
+      if (!usuarioIndex) {
+        showNotification('❌ Selecione um usuário', 'error');
+        return;
+      }
+      if (!senha) {
+        showNotification('❌ Digite a senha', 'error');
+        return;
+      }
+
+      const usuario = usuarios[parseInt(usuarioIndex)];
+      if (usuario && usuario.senha === senha) {
+        isAuthenticated = true;
+        usuarioLogado = usuario.nome;
+        usuarioPermissoes = usuario.permissoes;
+        
+        localStorage.setItem('usuarioLogado', usuario.nome);
+        localStorage.setItem('usuarioPermissoes', usuario.permissoes);
+        
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        document.getElementById('usuario-logado').textContent = usuario.nome;
+        
+        if (usuario.permissoes === 'leitura') {
+          desabilitarFormularios();
+        }
+        
+        showNotification(`✅ Bem-vindo, ${usuario.nome}!`, 'success');
+        await inicializarApp();
+      } else {
+        showNotification('❌ Usuário ou senha incorretos', 'error');
+        document.getElementById('login-senha').value = '';
+      }
+    });
+
+    function verificarLoginSalvo() {
+      const usuarioSalvo = localStorage.getItem('usuarioLogado');
+      if (usuarioSalvo) {
+        const usuario = usuarios.find(u => u.nome === usuarioSalvo);
+        if (usuario) {
+          isAuthenticated = true;
+          usuarioLogado = usuario.nome;
+          usuarioPermissoes = usuario.permissoes;
+          
+          document.getElementById('login-screen').classList.add('hidden');
+          document.getElementById('app').classList.remove('hidden');
+          document.getElementById('usuario-logado').textContent = usuario.nome;
+          
+          if (usuario.permissoes === 'leitura') {
+            desabilitarFormularios();
+          }
+          
+          inicializarApp();
+        }
+      }
+    }
+
+    function desabilitarFormularios() {
+      document.getElementById('form-escola').style.display = 'none';
+      document.getElementById('form-servidor').style.display = 'none';
+    }
+
+    function habilitarFormularios() {
+      document.getElementById('form-escola').style.display = 'block';
+      document.getElementById('form-servidor').style.display = 'block';
+    }
+
+    function showLoading() {
+      document.getElementById('loading').classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      document.getElementById('loading').classList.add('hidden');
+    }
+
+    function showSection(section) {
+      currentSection = section;
+      document.querySelectorAll('section[id^="section-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`section-${section}`).classList.remove('hidden');
+      
+      if (section === 'servidores') {
+        atualizarSelectEscolas();
+      } else if (section === 'relatorio') {
+        renderizarRelatorio();
+      }
+    }
+
+    function getEscolas() {
+      return allData.filter(item => item.type === 'escola');
+    }
+
+    function getServidores() {
+      return allData.filter(item => item.type === 'servidor');
+    }
+
+    function atualizarSelectEscolas() {
+      const select = document.getElementById('servidor-escola');
+      const escolas = getEscolas();
+      select.innerHTML = '<option value="">Selecione...</option>' +
+        escolas.map(e => `<option value="${e.__backendId}">${e.nome}</option>`).join('');
+    }
+
+    function renderizarEscolas() {
+      const container = document.getElementById('lista-escolas');
+      const escolas = getEscolas();
+      
+      if (escolas.length === 0) {
+        container.innerHTML = '<p class="text-center py-8 text-gray-500">���� Nenhuma escola cadastrada</p>';
+        return;
+      }
+
+      container.innerHTML = escolas.map(escola => {
+        const turnos = (escola.turno || '').split(',').map(t => t.trim()).filter(t => t);
+        const series = (escola.serie || '').split(',').map(s => s.trim()).filter(s => s);
+        
+        return `
+          <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
+            <div class="flex justify-between items-start gap-4">
+              <div class="flex-1">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">🏫 ${escola.nome}</h3>
+                <div class="space-y-2 text-sm">
+                  <p><strong>Turnos:</strong> ${turnos.map(t => `<span class="inline-block bg-indigo-100 text-indigo-800 px-2 py-1 rounded text-xs mr-1">${t}</span>`).join('')}</p>
+                  <p><strong>Séries:</strong> <span class="text-gray-600">${series.join(', ')}</span></p>
+                </div>
+              </div>
+              ${usuarioPermissoes === 'completo' ? `<button onclick="deletarEscola('${escola.__backendId}')" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-sm whitespace-nowrap">🗑️ Excluir</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderizarServidores() {
+      const container = document.getElementById('lista-servidores');
+      const servidores = getServidores();
+      const escolas = getEscolas();
+      
+      if (servidores.length === 0) {
+        container.innerHTML = '<p class="text-center py-8 text-gray-500">👥 Nenhum servidor cadastrado</p>';
+        return;
+      }
+
+      container.innerHTML = servidores.map(serv => {
+        const escola = escolas.find(e => e.__backendId === serv.escola_id);
+        
+        return `
+          <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
+            <div class="flex justify-between items-start gap-4">
+              <div class="flex-1">
+                <h3 class="text-lg font-semibold text-gray-800">👤 ${serv.nome}</h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 text-sm">
+                  <p><strong>CPF:</strong> ${serv.cpf}</p>
+                  <p><strong>Telefone:</strong> ${serv.telefone}</p>
+                  <p><strong>Categoria:</strong> <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">${serv.tipo_servidor}</span></p>
+                  <p><strong>Carga:</strong> <span class="bg-cyan-100 text-cyan-800 px-2 py-1 rounded text-xs">${serv.carga_horaria}</span></p>
+                  <p><strong>Matrícula:</strong> ${serv.matricula || 'N/A'}</p>
+                  <p><strong>Escola:</strong> ${escola ? escola.nome : 'N/A'}</p>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                ${usuarioPermissoes === 'completo' ? `<button onclick="abrirEditarServidor('${serv.__backendId}')" class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-sm whitespace-nowrap">✏️ Editar</button>` : ''}
+                ${usuarioPermissoes === 'completo' ? `<button onclick="deletarServidor('${serv.__backendId}')" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-sm whitespace-nowrap">🗑️ Excluir</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderizarRelatorio() {
+      const container = document.getElementById('relatorio-content');
+      const filtroSelect = document.getElementById('relatorio-filtro-escola');
+      const escolas = getEscolas();
+      
+      filtroSelect.innerHTML = '<option value="">📋 Todos os Servidores</option>' +
+        escolas.map(e => `<option value="${e.__backendId}">${e.nome}</option>`).join('');
+      
+      const escolaSelecionada = filtroSelect.value;
+      let servidoresFiltrados = getServidores();
+      
+      if (escolaSelecionada) {
+        servidoresFiltrados = servidoresFiltrados.filter(s => s.escola_id === escolaSelecionada);
+      }
+
+      if (servidoresFiltrados.length === 0) {
+        container.innerHTML = '<p class="text-center py-8 text-gray-500">👥 Nenhum servidor nesta escola</p>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="mb-6 p-4 bg-green-50 rounded-lg border-l-4 border-green-600">
+          <p class="text-sm text-green-600 font-medium">Total de Servidores</p>
+          <p class="text-3xl font-bold text-green-700">${servidoresFiltrados.length}</p>
+        </div>
+        <div class="space-y-3">
+          ${servidoresFiltrados.map((serv) => {
+            const escola = escolas.find(e => e.__backendId === serv.escola_id);
+            return `
+              <div class="border border-gray-200 rounded-lg p-4 bg-white">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <p><strong>Nome:</strong> ${serv.nome}</p>
+                  <p><strong>CPF:</strong> ${serv.cpf}</p>
+                  <p><strong>Telefone:</strong> ${serv.telefone}</p>
+                  <p><strong>Categoria:</strong> ${serv.tipo_servidor}</p>
+                  <p><strong>Carga:</strong> ${serv.carga_horaria}</p>
+                  <p><strong>Matrícula:</strong> ${serv.matricula || 'N/A'}</p>
+                  <p><strong>Escola:</strong> ${escola ? escola.nome : 'N/A'}</p>
+                  <p><strong>Cor/Raça:</strong> ${serv.cor_raca}</p>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function deletarEscola(id) {
+      const record = allData.find(item => item.__backendId === id);
+      if (!record) return;
+
+      showLoading();
+      const result = await window.dataSdk.delete(record);
+      hideLoading();
+
+      if (result.isOk) {
+        showNotification('✅ Escola excluída com sucesso!', 'success');
+      } else {
+        showNotification('❌ Erro ao excluir escola', 'error');
+      }
+    }
+
+    async function deletarServidor(id) {
+      const record = allData.find(item => item.__backendId === id);
+      if (!record) return;
+
+      showLoading();
+      const result = await window.dataSdk.delete(record);
+      hideLoading();
+
+      if (result.isOk) {
+        showNotification('✅ Servidor excluído com sucesso!', 'success');
+      } else {
+        showNotification('❌ Erro ao excluir servidor', 'error');
+      }
+    }
+
+    function abrirEditarServidor(id) {
+      const servidor = allData.find(item => item.__backendId === id && item.type === 'servidor');
+      if (!servidor) return;
+
+      servidorEmEdicao = servidor;
+      
+      document.getElementById('editar-servidor-nome').value = servidor.nome || '';
+      document.getElementById('editar-servidor-cpf').value = servidor.cpf || '';
+      document.getElementById('editar-servidor-telefone').value = servidor.telefone || '';
+      document.getElementById('editar-servidor-tipo').value = servidor.tipo_servidor || '';
+      document.getElementById('editar-servidor-carga-horaria').value = servidor.carga_horaria || '';
+      document.getElementById('editar-servidor-matricula').value = servidor.matricula || '';
+      document.getElementById('editar-servidor-escola').value = servidor.escola_id || '';
+      document.getElementById('editar-servidor-cor').value = servidor.cor_raca || '';
+
+      atualizarSelectEscolasModal();
+      
+      document.getElementById('modal-editar-servidor').classList.remove('hidden');
+    }
+
+    function fecharModalEditar() {
+      document.getElementById('modal-editar-servidor').classList.add('hidden');
+      servidorEmEdicao = null;
+      document.getElementById('form-editar-servidor').reset();
+    }
+
+    function atualizarSelectEscolasModal() {
+      const select = document.getElementById('editar-servidor-escola');
+      const escolas = getEscolas();
+      select.innerHTML = '<option value="">Selecione...</option>' +
+        escolas.map(e => `<option value="${e.__backendId}">${e.nome}</option>`).join('');
+      
+      if (servidorEmEdicao && servidorEmEdicao.escola_id) {
+        select.value = servidorEmEdicao.escola_id;
+      }
+    }
+
+    document.getElementById('form-editar-servidor').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!servidorEmEdicao) {
+        showNotification('❌ Nenhum servidor selecionado', 'error');
+        return;
+      }
+
+      const nome = document.getElementById('editar-servidor-nome').value.trim();
+      const cpf = document.getElementById('editar-servidor-cpf').value.trim();
+      const telefone = document.getElementById('editar-servidor-telefone').value.trim();
+      const tipo = document.getElementById('editar-servidor-tipo').value;
+      const cargaHoraria = document.getElementById('editar-servidor-carga-horaria').value;
+      const matricula = document.getElementById('editar-servidor-matricula').value.trim();
+      const escolaId = document.getElementById('editar-servidor-escola').value;
+      const cor = document.getElementById('editar-servidor-cor').value;
+
+      if (!nome || !cpf || !telefone || !tipo || !cargaHoraria || !escolaId || !cor) {
+        showNotification('❌ Preencha todos os campos obrigatórios', 'error');
+        return;
+      }
+
+      showLoading();
+      const result = await window.dataSdk.update({
+        ...servidorEmEdicao,
+        nome: nome,
+        cpf: cpf,
+        telefone: telefone,
+        tipo_servidor: tipo,
+        carga_horaria: cargaHoraria,
+        matricula: matricula || '',
+        escola_id: escolaId,
+        cor_raca: cor
+      });
+      hideLoading();
+
+      if (result.isOk) {
+        fecharModalEditar();
+        showNotification('✅ Servidor atualizado com sucesso!', 'success');
+        renderizarServidores();
+      } else {
+        showNotification('❌ Erro ao atualizar servidor', 'error');
+      }
+    });
+
+    document.getElementById('form-escola').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (usuarioPermissoes !== 'completo') {
+        showNotification('❌ Você não tem permissão', 'error');
+        return;
+      }
+
+      const nome = document.getElementById('escola-nome').value.trim();
+      const turnoSelect = document.getElementById('escola-turno');
+      const turnos = Array.from(turnoSelect.selectedOptions).map(opt => opt.value);
+      const seriesCheckboxes = document.querySelectorAll('.serie-checkbox:checked');
+      const series = Array.from(seriesCheckboxes).map(cb => cb.value);
+
+      if (!nome || turnos.length === 0 || series.length === 0) {
+        showNotification('❌ Preencha todos os campos obrigatórios', 'error');
+        return;
+      }
+
+      showLoading();
+      const result = await window.dataSdk.create({
+        type: 'escola',
+        nome: nome,
+        turno: turnos.join(', '),
+        serie: series.join(', '),
+        created_at: new Date().toISOString()
+      });
+      hideLoading();
+
+      if (result.isOk) {
+        e.target.reset();
+        document.querySelectorAll('.serie-checkbox').forEach(cb => cb.checked = false);
+        showNotification('✅ Escola adicionada com sucesso!', 'success');
+      } else {
+        showNotification('❌ Erro ao cadastrar escola', 'error');
+      }
+    });
+
+    document.getElementById('form-servidor').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (usuarioPermissoes !== 'completo') {
+        showNotification('❌ Você não tem permissão', 'error');
+        return;
+      }
+
+      const nome = document.getElementById('servidor-nome').value.trim();
+      const cpf = document.getElementById('servidor-cpf').value.trim();
+      const telefone = document.getElementById('servidor-telefone').value.trim();
+      const tipo = document.getElementById('servidor-tipo').value;
+      const cargaHoraria = document.getElementById('servidor-carga-horaria').value;
+      const matricula = document.getElementById('servidor-matricula').value.trim();
+      const escolaId = document.getElementById('servidor-escola').value;
+      const cor = document.getElementById('servidor-cor').value;
+
+      if (!nome || !cpf || !telefone || !tipo || !cargaHoraria || !escolaId || !cor) {
+        showNotification('❌ Preencha todos os campos obrigatórios', 'error');
+        return;
+      }
+
+      showLoading();
+      const result = await window.dataSdk.create({
+        type: 'servidor',
+        nome: nome,
+        cpf: cpf,
+        telefone: telefone,
+        tipo_servidor: tipo,
+        carga_horaria: cargaHoraria,
+        matricula: matricula || '',
+        escola_id: escolaId,
+        cor_raca: cor,
+        created_at: new Date().toISOString()
+      });
+      hideLoading();
+
+      if (result.isOk) {
+        e.target.reset();
+        showNotification('✅ Servidor adicionado com sucesso!', 'success');
+        atualizarSelectEscolas();
+      } else {
+        showNotification('����� Erro ao cadastrar servidor', 'error');
+      }
+    });
+
+    document.getElementById('relatorio-filtro-escola').addEventListener('change', () => {
+      renderizarRelatorio();
+    });
+
+    function downloadServidoresPDF() {
+      const filtroSelect = document.getElementById('relatorio-filtro-escola');
+      const escolaSelecionada = filtroSelect.value;
+      let servidoresFiltrados = getServidores();
+      
+      if (escolaSelecionada) {
+        servidoresFiltrados = servidoresFiltrados.filter(s => s.escola_id === escolaSelecionada);
+      }
+      
+      if (servidoresFiltrados.length === 0) {
+        showNotification('Nenhum servidor para baixar', 'error');
+        return;
+      }
+
+      const escolas = getEscolas();
+      const dataAtual = new Date();
+      const ano = dataAtual.getFullYear();
+      const mes = String(dataAtual.getMonth() + 1).padStart(2, '0');
+      const dia = String(dataAtual.getDate()).padStart(2, '0');
+      const dataFormatada = dia + '/' + mes + '/' + ano;
+      const horaFormatada = dataAtual.toLocaleTimeString('pt-BR');
+      
+      let nomeEscola = 'Todos';
+      if (escolaSelecionada) {
+        const escola = escolas.find(e => e.__backendId === escolaSelecionada);
+        nomeEscola = escola ? escola.nome : 'Escola';
+      }
+
+      let linhasTabela = '';
+      servidoresFiltrados.forEach((serv, i) => {
+        const corFundo = i % 2 === 0 ? '#ffffff' : '#f9f9f9';
+        linhasTabela += '<tr style="background-color: ' + corFundo + ';">' +
+          '<td style="padding: 10px; border: 1px solid #ddd; text-align: center;">' + (i + 1) + '</td>' +
+          '<td style="padding: 10px; border: 1px solid #ddd;">' + serv.nome + '</td>' +
+          '<td style="padding: 10px; border: 1px solid #ddd; text-align: center;">' + serv.cpf + '</td>' +
+          '<td style="padding: 10px; border: 1px solid #ddd; text-align: center;">' + serv.telefone + '</td>' +
+          '<td style="padding: 10px; border: 1px solid #ddd; text-align: center;">' + serv.tipo_servidor + '</td>' +
+          '<td style="padding: 10px; border: 1px solid #ddd; text-align: center;">' + serv.carga_horaria + '</td>' +
+          '</tr>';
+      });
+
+      const htmlContent = '<!DOCTYPE html>' +
+        '<html>' +
+        '<head>' +
+        '<meta charset="UTF-8">' +
+        '<title>Relatorio de Servidores</title>' +
+        '<style>' +
+        'body { font-family: Arial, sans-serif; margin: 20px; color: #333; }' +
+        'h1 { text-align: center; font-size: 24px; margin-bottom: 10px; }' +
+        '.header { text-align: center; font-size: 13px; margin-bottom: 20px; }' +
+        '.info-box { background-color: #f0f0f0; border-left: 4px solid #4f46e5; padding: 15px; margin-bottom: 20px; font-size: 12px; }' +
+        'table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 30px; }' +
+        'thead { background-color: #4f46e5; color: white; }' +
+        'th { padding: 12px; text-align: left; border: 1px solid #ddd; font-weight: bold; }' +
+        '.footer { text-align: center; padding-top: 15px; border-top: 1px solid #ddd; font-size: 11px; color: #666; }' +
+        '@media print { body { margin: 0; } }' +
+        '</style>' +
+        '</head>' +
+        '<body>' +
+        '<h1>RELATORIO DE SERVIDORES</h1>' +
+        '<div class="header">' +
+        '<p><strong>Secretaria Municipal de Educacao</strong></p>' +
+        '<p>Cocal dos Alves - Pernambuco</p>' +
+        '<p style="font-weight: bold; margin-top: 10px;">Escola: ' + nomeEscola + '</p>' +
+        '</div>' +
+        '<div class="info-box">' +
+        '<p><strong>Data:</strong> ' + dataFormatada + ' as ' + horaFormatada + '</p>' +
+        '<p><strong>Total de Servidores:</strong> ' + servidoresFiltrados.length + '</p>' +
+        '</div>' +
+        '<table>' +
+        '<thead>' +
+        '<tr>' +
+        '<th style="width: 5%;">#</th>' +
+        '<th style="width: 30%;">Nome</th>' +
+        '<th style="width: 20%;">CPF</th>' +
+        '<th style="width: 15%;">Telefone</th>' +
+        '<th style="width: 15%;">Categoria</th>' +
+        '<th style="width: 15%;">Carga Horaria</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+        linhasTabela +
+        '</tbody>' +
+        '</table>' +
+        '<div class="footer">' +
+        '<p><strong>Sistema de Lotacao Escolar - Cocal dos Alves</strong></p>' +
+        '<p>Documento gerado em ' + dataFormatada + '</p>' +
+        '</div>' +
+        '</body>' +
+        '</html>';
+
+      const novaJanela = window.open('', '_blank');
+      novaJanela.document.write(htmlContent);
+      novaJanela.document.close();
+      
+      setTimeout(() => {
+        novaJanela.print();
+      }, 250);
+
+      showNotification('Janela aberta! Use Ctrl+P para salvar como PDF', 'success');
+    }
+
+    function fazerLogout() {
+      isAuthenticated = false;
+      usuarioLogado = '';
+      usuarioPermissoes = '';
+      
+      localStorage.removeItem('usuarioLogado');
+      localStorage.removeItem('usuarioPermissoes');
+      
+      document.getElementById('login-usuario').value = '';
+      document.getElementById('login-senha').value = '';
+      
+      document.getElementById('app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      
+      showNotification('✅ Desconectado com sucesso', 'success');
+    }
+
+    const defaultConfig = {
+      app_title: "Sistema de Lotação Escolar",
+      network_name: "Secretaria Municipal de Educação"
+    };
+
+    async function onConfigChange(config) {
+      document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('network-name').textContent = config.network_name || defaultConfig.network_name;
+    }
+
+    async function inicializarApp() {
+      const dataHandler = {
+        onDataChanged(data) {
+          allData = data || [];
+          renderizarEscolas();
+          renderizarServidores();
+          if (currentSection === 'relatorio') {
+            renderizarRelatorio();
+          }
+        }
+      };
+
+      const initResult = await window.dataSdk.init(dataHandler);
+      if (!initResult.isOk) {
+        console.error('Erro ao inicializar SDK');
+      }
+    }
+
+    // Inicialização
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: () => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: () => new Map([
+          ['app_title', defaultConfig.app_title],
+          ['network_name', defaultConfig.network_name]
+        ])
+      });
+    }
+
+    verificarLoginSalvo();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c8b713024c1ba13',t:'MTc3MDIyMTQ2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
